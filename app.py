@@ -21,7 +21,7 @@ def inject_gtm(gtm_id: str):
         j.async=true;
         j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;
         f.parentNode.insertBefore(j,f);
-    }})(window.parent, window.parent.document, 'script', 'dataLayer', '{gtm_id}');
+    }})(window.top, window.top.document, 'script', 'dataLayer', '{gtm_id}');
     </script>
     """
     components.html(gtm_script, height=0, width=0)
