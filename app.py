@@ -121,4 +121,97 @@ def generate_quiz():
     random.shuffle(options)
     
     st.session_state.quiz_state = {
-        'question_word': correct_word
+        'question_word': correct_word_data['단어'],
+        'options': options,
+        'correct_answer': correct_answer,
+        'is_answered': False,
+        'selected_option': None
+    }
+
+# ==================================================
+# 사이드바 메뉴와 페이지 구성
+# ==================================================
+with st.sidebar:
+    st.header("메뉴")
+    menu_selection = st.radio("이동", ["오늘의 단어", "별표 단어장", "전체 단어장", "퀴즈"])
+
+if menu_selection == "오늘의 단어":
+    st.title('나만의 영어 단어장')
+    
+    if st.button('🔄 단어 새로고침', key='refresh_btn'):
+        st.session_state.random_words = df.sample(min(4, len(df)))
+        st.session_state.expanded_card_index = -1
+
+    st.subheader('오늘의 단어 4개')
+
+    col1, col2 = st.columns(2)
+    for i in range(len(st.session_state.random_words)):
+        original_index = st.session_state.random_words.iloc[i].name
+        target_col = col1 if i % 2 == 0 else col2
+        create_card(st.session_state.random_words.iloc[i], original_index, target_col, key_prefix="today")
+
+elif menu_selection == "별표 단어장":
+    st.title("별표 단어장")
+    
+    starred_indices = [idx for idx in st.session_state.starred_words_indices if idx in df.index]
+    if starred_indices:
+        starred_words_df = df.loc[starred_indices]
+        st.subheader(f"총 {len(starred_words_df)}개의 단어")
+        
+        col1, col2 = st.columns(2)
+        for i, (index, row) in enumerate(starred_words_df.iterrows()):
+            target_col = col1 if i % 2 == 0 else col2
+            create_card(row, index, target_col, key_prefix="starred")
+    else:
+        st.info("아직 별표 표시한 단어가 없습니다. '오늘의 단어'나 '전체 단어장'에서 ☆ 버튼을 눌러 추가해 보세요.")
+
+elif menu_selection == "전체 단어장":
+    st.title("전체 단어장")
+    
+    search_query = st.text_input("🔍 단어 또는 뜻 검색", placeholder="검색어를 입력하세요...")
+    if search_query:
+        filtered_df = df[
+            df['단어'].str.contains(search_query, case=False, na=False) |
+            df['뜻'].str.contains(search_query, case=False, na=False)
+        ]
+    else:
+        filtered_df = df
+
+    st.subheader(f"총 {len(filtered_df)}개의 단어")
+    
+    col1, col2 = st.columns(2)
+    for i, (index, row) in enumerate(filtered_df.iterrows()):
+        target_col = col1 if i % 2 == 0 else col2
+        create_card(row, index, target_col, key_prefix="all")
+
+elif menu_selection == "퀴즈":
+    st.title("퀴즈")
+
+    if not st.session_state.quiz_state['question_word']:
+        generate_quiz()
+
+    st.subheader(f"문제 {st.session_state.quiz_total_count}")
+    st.markdown(f"### **{st.session_state.quiz_state['question_word']}**")
+
+    for idx, option in enumerate(st.session_state.quiz_state['options']):
+        if st.button(option, key=f"quiz_opt_{idx}", use_container_width=True):
+            if not st.session_state.quiz_state['is_answered']:
+                st.session_state.quiz_state['is_answered'] = True
+                st.session_state.quiz_state['selected_option'] = option
+                if option == st.session_state.quiz_state['correct_answer']:
+                    st.session_state.quiz_correct_count += 1
+                st.rerun()
+    
+    # 정답/오답 피드백 고정 표시
+    if st.session_state.quiz_state['is_answered']:
+        if st.session_state.quiz_state['selected_option'] == st.session_state.quiz_state['correct_answer']:
+            st.success("정답입니다! 🎉")
+        else:
+            st.error(f"오답입니다. 정답은 '{st.session_state.quiz_state['correct_answer']}'입니다.")
+    
+    st.write(f"현재 점수: **{st.session_state.quiz_correct_count} / {st.session_state.quiz_total_count}**")
+
+    if st.session_state.quiz_state['is_answered']:
+        if st.button('다음 문제 ➡️', key='next_quiz_btn'):
+            generate_quiz()
+            st.rerun()
