@@ -12,6 +12,12 @@ st.set_page_config(page_title="나만의 영어 단어장", page_icon="📘", la
 def inject_gtm(gtm_id: str):
     gtm_script = f"""
     <script>
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({{
+        'event': 'streamlit_page_load',
+        'page_location': 'https://my-toeicvocabularybook-app.streamlit.app/',
+        'page_title': '나만의 영어 단어장'
+    }});
     (function(w,d,s,l,i){{
         w[l]=w[l]||[];
         w[l].push({{'gtm.start': new Date().getTime(), event:'gtm.js'}});
